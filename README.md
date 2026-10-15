@@ -9,10 +9,10 @@ SafeSignal is a mission-critical personal safety Android application built with 
 
 | Team Member | Role / Designation | Key Responsibilities & Modules |
 | :--- | :--- | :--- |
-| **Punit Gupta** | **Project Lead & Core Logic Developer** | • Offline Voice Recognition Engine (`VoskVoiceDetector.kt`)<br>• Emergency Orchestrator & Multi-stage SOS Triggers<br>• Foreground Emergency Services & Accelerometer Shake Detection |
-| **Nikhil Gupta** | **Location & Spatial Intelligence Lead** | • Real-time GPS Tracking & Offline Breadcrumb Caching (`LocationTracker.kt`)<br>• Nearest Police Station Spatial Routing (`HaversineUtil.kt`)<br>• Local SQLite / Room Database Architecture (`data/local/`) |
-| **Sunil Gupta** | **Cloud & Evidence Management Lead** | • Background CameraX 30s Chunk Evidence Video Recording (`EvidenceVideoRecorder.kt`)<br>• WorkManager Background Upload Queue (`UploadEvidenceWorker.kt`)<br>• Firebase Cloud Functions & Storage Security Rules Integration |
-| **Dheeraj Gautam** | **UI/UX & Web Portal Developer** | • Jetpack Compose UI (Glowing SOS Button, Countdown Overlay, Alert History)<br>• Alert History & User Preferences System (`UserPreferences.kt`)<br>• Live Tracking Web Portal (`track.html` with Leaflet.js Maps) |
+| **Punit Gupta** ([@Punittt03](https://github.com/Punittt03)) | **Project Lead & Core Logic Developer** | • Offline Voice Recognition Engine (`VoskVoiceDetector.kt`)<br>• Emergency Orchestrator & Multi-stage SOS Triggers<br>• Foreground Emergency Services & Accelerometer Shake Detection |
+| **Nikhil Gupta** ([@nikhilRRgupta](https://github.com/nikhilRRgupta)) | **Location & Spatial Intelligence Lead** | • Real-time GPS Tracking & Offline Breadcrumb Caching (`LocationTracker.kt`)<br>• Nearest Police Station Spatial Routing (`HaversineUtil.kt`)<br>• Local SQLite / Room Database Architecture (`data/local/`) |
+| **Sunil Gupta** ([@sunilg2956-create](https://github.com/sunilg2956-create)) | **Cloud & Evidence Management Lead** | • Background CameraX 30s Chunk Evidence Video Recording (`EvidenceVideoRecorder.kt`)<br>• WorkManager Background Upload Queue (`UploadEvidenceWorker.kt`)<br>• Firebase Cloud Functions & Storage Security Rules Integration |
+| **Dheeraj Gautam** ([@dheerajgautam966-max](https://github.com/dheerajgautam966-max)) | **UI/UX & Web Portal Developer** | • Jetpack Compose UI (Glowing SOS Button, Countdown Overlay, Alert History)<br>• Alert History & User Preferences System (`UserPreferences.kt`)<br>• Live Tracking Web Portal (`track.html` with Leaflet.js Maps) |
 
 ---
 
