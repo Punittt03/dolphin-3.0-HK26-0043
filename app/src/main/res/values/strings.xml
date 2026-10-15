@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">SafeSignal</string>
+    <string name="safe_mode_channel_id">safesignal_active_protection</string>
+    <string name="safe_mode_channel_name">SafeSignal Active Protection</string>
+    <string name="safe_mode_notification_title">SafeSignal is actively protecting you</string>
+    <string name="safe_mode_notification_desc">Listening for trigger phrase, shake &amp; caching location</string>
+    <string name="sos_triggered_title">🚨 SOS EMERGENCY TRIGGERED</string>
+    <string name="sos_triggered_desc">Broadcasting location, evidence recording &amp; alerting police</string>
+</resources>

@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafeSignal • Emergency Live Location Tracker</title>
+    <!-- Leaflet CSS & JS for OpenStreetMap display -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <!-- Firebase App & Realtime Database SDKs (v9 Compat) -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --crimson: #FF2A55;
+            --crimson-glow: rgba(255, 42, 85, 0.4);
+            --neon-green: #00E676;
+            --amber: #FFB800;
+            --bg-dark: #0B0E14;
+            --card-surface: #161B22;
+            --card-border: #30363D;
+            --text-primary: #F0F6FC;
+            --text-muted: #8B949E;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Top Header */
+        header {
+            background-color: var(--card-surface);
+            border-bottom: 1px solid var(--card-border);
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 1000;
+        }
+
+        .brand-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .alert-badge {
+            background: linear-gradient(135deg, #FF2A55, #B7092B);
+            color: white;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 6px 12px;
+            border-radius: 20px;
+            letter-spacing: 0.8px;
+            animation: pulse-badge 2s infinite ease-in-out;
+        }
+
+        @keyframes pulse-badge {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255, 42, 85, 0.7); }
+            50% { box-shadow: 0 0 0 10px rgba(255, 42, 85, 0); }
+        }
+
+        .brand-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        /* Layout Grid */
+        .main-container {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            height: calc(100vh - 65px);
+        }
+
+        @media (max-width: 900px) {
+            .main-container {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto 1fr;
+            }
+        }
+
+        /* Sidebar Info Panel */
+        .sidebar {
+            background-color: var(--bg-dark);
+            border-right: 1px solid var(--card-border);
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            z-index: 500;
+        }
+
+        .info-card {
+            background: var(--card-surface);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 16px;
+        }
+
+        .card-header {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .user-name {
+            font-size: 22px;
+            font-weight: 800;
+            font-family: 'Outfit', sans-serif;
+            color: var(--text-primary);
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .stat-box {
+            background: #0B0E14;
+            border-radius: 10px;
+            padding: 10px 12px;
+            border: 1px solid var(--card-border);
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .stat-value {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-top: 2px;
+        }
+
+        .police-card {
+            border-left: 4px solid var(--amber);
+        }
+
+        .police-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--amber);
+        }
+
+        .police-phone-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            background: var(--amber);
+            color: #0B0E14;
+            font-weight: 700;
+            font-size: 13px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            text-decoration: none;
+            margin-top: 10px;
+            width: 100%;
+        }
+
+        /* Map Container */
+        #map {
+            width: 100%;
+            height: 100%;
+            background-color: #1a1d24;
+        }
+
+        /* Leaflet pulsing marker */
+        .pulsing-marker {
+            background-color: #FF2A55;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 3px solid #ffffff;
+            box-shadow: 0 0 15px rgba(255, 42, 85, 0.9);
+            animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 42, 85, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 18px rgba(255, 42, 85, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 42, 85, 0); }
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--neon-green);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand-section">
+            <span class="alert-badge">EMERGENCY ACTIVE</span>
+            <div class="brand-title">SafeSignal Live Tracking</div>
+        </div>
+        <div class="connection-status">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="connectionText">Streaming Live GPS</span>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="info-card">
+                <div class="card-header">Distress Signal Origin</div>
+                <div class="user-name" id="userName">Emergency Contact</div>
+                <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;" id="alertIdLabel">Alert ID: --</div>
+                
+                <div class="stat-grid">
+                    <div class="stat-box">
+                        <div class="stat-label">Last Updated</div>
+                        <div class="stat-value" id="lastUpdated">Connecting...</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">GPS Accuracy</div>
+                        <div class="stat-value" id="gpsAccuracy">--</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Status</div>
+                        <div class="stat-value" id="alertStatus" style="color: var(--crimson);">STREAMING</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Movement Speed</div>
+                        <div class="stat-value" id="movementSpeed">0 km/h</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Nearest Safety Station Info -->
+            <div class="info-card police-card">
+                <div class="card-header">Nearest Safety Station</div>
+                <div class="police-name" id="policeStationName">Detecting closest station...</div>
+                <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;" id="policeDistance">Distance: -- km</div>
+                <a href="tel:8176899218" class="police-phone-btn" id="policeCallBtn">
+                    <span>📞 CALL HELPLINE (8176899218)</span>
+                </a>
+            </div>
+
+            <!-- Quick Action Links -->
+            <div class="info-card">
+                <div class="card-header">Emergency Coordination</div>
+                <p style="font-size: 13px; color: var(--text-muted); line-height: 1.4;">
+                    This link is updating live with GPS breadcrumbs. Share this page with local authorities and responders.
+                </p>
+                <a href="#" target="_blank" id="openGoogleMaps" style="display: block; margin-top: 12px; font-size: 13px; color: var(--neon-green); text-decoration: none; font-weight: 700;">
+                    📍 Open exact coordinates in Google Maps &rarr;
+                </a>
+            </div>
+        </div>
+
+        <!-- Leaflet Map -->
+        <div id="map"></div>
+    </div>
+
+    <script>
+        // REPLACE WITH YOUR FIREBASE WEB CONFIGURATION
+        const firebaseConfig = {
+            apiKey: "AIzaSy_YOUR_API_KEY_HERE",
+            authDomain: "safesignal-app.firebaseapp.com",
+            databaseURL: "https://safesignal-app-default-rtdb.firebaseio.com",
+            projectId: "safesignal-app",
+            storageBucket: "safesignal-app.appspot.com",
+            messagingSenderId: "1234567890",
+            appId: "1:1234567890:web:abcdef"
+        };
+
+        // Initialize Firebase
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const database = firebase.database();
+
+        // Extract Alert ID from URL (?alertId=XXXXXXXX)
+        const urlParams = new URLSearchParams(window.location.search);
+        const alertId = urlParams.get('alertId') || 'DEMO_ALERT';
+
+        document.getElementById('alertIdLabel').textContent = `Alert ID: #${alertId}`;
+
+        // Initialize Leaflet OpenStreetMap
+        const map = L.map('map').setView([28.6139, 77.2090], 14);
+
+        // Add CartoDB Dark Matter tile layer for modern dark UI
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            maxZoom: 19
+        }).addTo(map);
+
+        // Custom pulsing marker icon
+        const pulsingIcon = L.divIcon({
+            className: 'pulsing-marker',
+            iconSize: [20, 20],
+            iconAnchor: [10, 10]
+        });
+
+        let currentMarker = null;
+        let accuracyCircle = null;
+        const breadcrumbPoints = [];
+        const polyline = L.polyline([], { color: '#FF2A55', weight: 4, opacity: 0.8, dashArray: '6, 8' }).addTo(map);
+
+        // Connect to Firebase Realtime Database Alert Node
+        const alertRef = database.ref(`active_alerts/${alertId}`);
+        const livePointsRef = database.ref(`active_alerts/${alertId}/live_points`);
+
+        // Listen for base alert updates
+        alertRef.on('value', (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                document.getElementById('userName').textContent = data.userName || 'SafeSignal User';
+                document.getElementById('policeStationName').textContent = data.nearestPoliceStation || 'Demo Security Control';
+                if (data.distanceToPoliceKm) {
+                    document.getElementById('policeDistance').textContent = `Distance: ${parseFloat(data.distanceToPoliceKm).toFixed(1)} km away`;
+                }
+                if (data.policePhone) {
+                    document.getElementById('policeCallBtn').href = `tel:${data.policePhone}`;
+                    document.getElementById('policeCallBtn').innerHTML = `<span>📞 CALL ${data.policePhone}</span>`;
+                }
+                if (data.status) {
+                    document.getElementById('alertStatus').textContent = data.status;
+                    if (data.status === 'RESOLVED') {
+                        document.getElementById('alertStatus').style.color = 'var(--neon-green)';
+                        document.querySelector('.alert-badge').textContent = 'RESOLVED • SAFE';
+                        document.querySelector('.alert-badge').style.background = 'var(--neon-green)';
+                        document.querySelector('.alert-badge').style.animation = 'none';
+                    }
+                }
+
+                if (data.latitude && data.longitude) {
+                    updateMapPosition(data.latitude, data.longitude, data.accuracy || 10, data.timestamp);
+                }
+            }
+        });
+
+        // Listen for real-time live streaming breadcrumb points
+        livePointsRef.on('child_added', (snapshot) => {
+            const pt = snapshot.val();
+            if (pt && pt.latitude && pt.longitude) {
+                updateMapPosition(pt.latitude, pt.longitude, pt.accuracy || 10, pt.timestamp, pt.speed);
+            }
+        });
+
+        function updateMapPosition(lat, lon, accuracy, timestamp, speed) {
+            const latLng = [lat, lon];
+            breadcrumbPoints.push(latLng);
+            polyline.setLatLngs(breadcrumbPoints);
+
+            if (!currentMarker) {
+                currentMarker = L.marker(latLng, { icon: pulsingIcon }).addTo(map);
+                accuracyCircle = L.circle(latLng, {
+                    radius: accuracy,
+                    color: '#FF2A55',
+                    fillColor: '#FF2A55',
+                    fillOpacity: 0.15,
+                    weight: 1
+                }).addTo(map);
+                map.setView(latLng, 16);
+            } else {
+                currentMarker.setLatLng(latLng);
+                accuracyCircle.setLatLng(latLng);
+                accuracyCircle.setRadius(accuracy);
+            }
+
+            // Update info displays
+            document.getElementById('lastUpdated').textContent = new Date(timestamp || Date.now()).toLocaleTimeString();
+            document.getElementById('gpsAccuracy').textContent = `±${Math.round(accuracy)} meters`;
+            document.getElementById('openGoogleMaps').href = `https://maps.google.com/?q=${lat},${lon}`;
+
+            if (speed !== undefined && speed > 0) {
+                const speedKmh = Math.round(speed * 3.6);
+                document.getElementById('movementSpeed').textContent = `${speedKmh} km/h`;
+            }
+        }
+    </script>
+</body>
+</html>
