@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafeSignal • Women's Safety System & Emergency Shield</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet CSS & JS for Live Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- 1. AUTHENTICATION & ONBOARDING GATEWAY (LOGIN / SIGNUP / PROFILE SETUP) -->
+    <div class="auth-overlay" id="authGateway" style="display: none;">
+        
+        <!-- STEP A: LOGIN & REGISTRATION -->
+        <div class="auth-box" id="authStepLogin">
+            <div class="auth-brand">
+                <div class="auth-brand-icon">🛡️</div>
+                <div>
+                    <div class="auth-title">Welcome to SafeSignal</div>
+                    <div class="auth-subtitle">Sign in to activate your real-time emergency safety shield</div>
+                </div>
+            </div>
+
+            <!-- Tab Switcher: Phone vs Email -->
+            <div class="auth-method-tabs">
+                <button type="button" class="auth-tab-btn active" id="tabLoginPhone" onclick="setAuthMethod('phone')">
+                    <span>📱</span> Phone Number
+                </button>
+                <button type="button" class="auth-tab-btn" id="tabLoginEmail" onclick="setAuthMethod('email')">
+                    <span>✉️</span> Email Address
+                </button>
+            </div>
+
+            <!-- FORM 1: Phone Number Login -->
+            <form id="formPhoneAuth" onsubmit="handlePhoneSubmit(event)">
+                <div class="form-group">
+                    <label class="form-label">Mobile Phone Number</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" class="form-input" value="+91" readonly style="width: 70px; text-align: center; font-weight: 700;">
+                        <input type="tel" class="form-input" id="authPhoneInput" style="flex: 1;" placeholder="98765 43210" required>
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">
+                        An instant SMS OTP verification code will be sent to this number.
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary" style="width: 100%; padding: 14px; margin-top: 8px; font-size: 14px;">
+                    Send Secure OTP Code &rarr;
+                </button>
+            </form>
+
+            <!-- FORM 2: Email Address Login -->
+            <form id="formEmailAuth" style="display: none;" onsubmit="handleEmailSubmit(event)">
+                <div class="form-group">
+                    <label class="form-label">Email Address</label>
+                    <input type="email" class="form-input" id="authEmailInput" placeholder="priya.sharma@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Account Password</label>
+                    <input type="password" class="form-input" id="authPasswordInput" placeholder="••••••••••••" required>
+                </div>
+
+                <button type="submit" class="btn-primary" style="width: 100%; padding: 14px; margin-top: 8px; font-size: 14px;">
+                    Sign In with Email &rarr;
+                </button>
+            </form>
+
+            <div style="text-align: center; font-size: 12px; color: var(--text-secondary); margin-top: 6px;">
+                💡 Pro Tip: You can test with any phone number or email instantly.
+            </div>
+        </div>
+
+        <!-- STEP B: OTP VERIFICATION -->
+        <div class="auth-box" id="authStepOtp" style="display: none;">
+            <div class="auth-brand">
+                <div class="auth-brand-icon">🔑</div>
+                <div>
+                    <div class="auth-title">Verify Your Number</div>
+                    <div class="auth-subtitle" id="otpSubtitle">Enter the 4-digit code sent to your phone</div>
+                </div>
+            </div>
+
+            <form onsubmit="handleOtpSubmit(event)">
+                <div class="otp-container">
+                    <input type="text" maxlength="1" class="otp-box" id="otp1" autofocus onkeyup="moveOtpFocus(this, 'otp2', '')" required>
+                    <input type="text" maxlength="1" class="otp-box" id="otp2" onkeyup="moveOtpFocus(this, 'otp3', 'otp1')" required>
+                    <input type="text" maxlength="1" class="otp-box" id="otp3" onkeyup="moveOtpFocus(this, 'otp4', 'otp2')" required>
+                    <input type="text" maxlength="1" class="otp-box" id="otp4" onkeyup="moveOtpFocus(this, '', 'otp3')" required>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); margin-top: 8px;">
+                    <span id="otpTimerLabel">Resend in 30s</span>
+                    <a href="javascript:void(0)" style="color: var(--amber-gold); text-decoration: none; font-weight: 700;" onclick="fillDemoOtp()">
+                        ⚡ Auto-Fill Demo Code (1234)
+                    </a>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button type="button" class="btn-primary" style="background: transparent; border: 1px solid var(--card-border); flex: 1;" onclick="goToAuthStep('login')">
+                        Back
+                    </button>
+                    <button type="submit" class="btn-success" style="flex: 2; padding: 14px; font-size: 14px;">
+                        Verify &amp; Continue &rarr;
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- STEP C: PROFILE SETUP WIZARD (FIRST TIME USERS) -->
+        <div class="auth-box" id="authStepProfile" style="display: none; max-width: 540px;">
+            <div class="auth-brand">
+                <div class="auth-brand-icon">👩</div>
+                <div>
+                    <div class="auth-title">Setup Safety Profile</div>
+                    <div class="auth-subtitle">Help responders &amp; police identify and assist you during emergencies</div>
+                </div>
+            </div>
+
+            <form onsubmit="handleProfileSetupSubmit(event)">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" class="form-input" id="setupFullName" placeholder="e.g. Priya Sharma" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Emergency Blood Group</label>
+                        <select class="form-input" id="setupBloodGroup" style="cursor: pointer;">
+                            <option value="B+">B Positive (B+)</option>
+                            <option value="O+">O Positive (O+)</option>
+                            <option value="A+">A Positive (A+)</option>
+                            <option value="AB+">AB Positive (AB+)</option>
+                            <option value="O-">O Negative (O-)</option>
+                            <option value="A-">A Negative (A-)</option>
+                            <option value="B-">B Negative (B-)</option>
+                            <option value="AB-">AB Negative (AB-)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Age / Gender</label>
+                        <input type="text" class="form-input" id="setupAgeGender" placeholder="24 / Female">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Primary Emergency Contact (Family / Guardian)</label>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <input type="text" class="form-input" id="setupContactName" placeholder="Guardian Name (e.g. Mom)" required>
+                        <input type="tel" class="form-input" id="setupContactPhone" placeholder="+91 9876543210" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Home Address / Landmark (For offline police dispatch)</label>
+                    <input type="text" class="form-input" id="setupAddress" placeholder="e.g. Block C, Connaught Place, New Delhi">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Medical Notes / Known Allergies (Optional)</label>
+                    <input type="text" class="form-input" id="setupMedicalNotes" placeholder="e.g. Asthmatic, Penicillin allergy">
+                </div>
+
+                <button type="submit" class="btn-success" style="width: 100%; padding: 15px; font-size: 15px; font-weight: 800; margin-top: 10px;">
+                    🛡️ Activate My SafeSignal Shield &rarr;
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. TOP APPLICATION NAVIGATION HEADER -->
+    <header class="header">
+        <div class="brand-section">
+            <div class="brand-icon">🛡️</div>
+            <div class="brand-info">
+                <div class="brand-title">SafeSignal</div>
+                <div class="brand-tagline">Active Women's Safety &amp; Distress Shield</div>
+            </div>
+        </div>
+
+        <div class="header-status-group">
+            <div class="status-pill" id="globalStatusPill">
+                <span class="status-dot"></span>
+                <span id="globalStatusText">PROTECTION ACTIVE</span>
+            </div>
+
+            <!-- User Profile Avatar & Dropdown -->
+            <div class="user-profile-badge" onclick="switchView('profile')" title="View My Safety Profile">
+                <div class="user-avatar-circle" id="headerAvatar">PS</div>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                    <span style="font-size: 12px; font-weight: 800; color: var(--text-primary);" id="headerUserName">Priya Sharma</span>
+                    <span style="font-size: 10px; color: var(--neon-green);">● Shield Active</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 3. MAIN WORKSPACE LAYOUT -->
+    <div class="app-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="nav-link active" onclick="switchView('dashboard')">
+                <span class="nav-icon">🛡️</span>
+                <span>Personal Shield</span>
+            </div>
+            <div class="nav-link" onclick="switchView('livemap')">
+                <span class="nav-icon">🛰️</span>
+                <span>Live GPS Map</span>
+            </div>
+            <div class="nav-link" onclick="switchView('profile')">
+                <span class="nav-icon">👤</span>
+                <span>My Safety Profile</span>
+            </div>
+            <div class="nav-link" onclick="switchView('contacts')">
+                <span class="nav-icon">👥</span>
+                <span>Trusted Contacts</span>
+            </div>
+            <div class="nav-link" onclick="switchView('evidence')">
+                <span class="nav-icon">📹</span>
+                <span>Evidence Vault</span>
+            </div>
+            <div class="nav-link" onclick="switchView('settings')">
+                <span class="nav-icon">⚙️</span>
+                <span>Safety Settings</span>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="device-stats">
+                    <div>📍 <strong>GPS:</strong> <span id="sidebarGpsStatus">Acquiring signal...</span></div>
+                    <div>🎤 <strong>Voice Trigger:</strong> <span id="sidebarVoiceStatus">Listening ("Help Help")</span></div>
+                    <div>🔋 <strong>Battery:</strong> <span id="sidebarBatteryStatus">100% (Protected)</span></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Views Container -->
+        <main class="main-view">
+            
+            <!-- VIEW 1: Personal Shield (Dashboard) -->
+            <section class="view-section active" id="viewDashboard">
+                
+                <!-- Safe Mode Banner -->
+                <div class="card safe-mode-banner">
+                    <div>
+                        <div style="font-size: 16px; font-weight: 800;">Safe Mode Protection</div>
+                        <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">
+                            Background voice keyword recognition &amp; 3x rapid shake sensors are actively guarding you.
+                        </div>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="safeModeToggle" checked onchange="handleSafeModeToggle(this.checked)">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <div class="dashboard-grid">
+                    <!-- Left Hero: Giant SOS Button & Quick Triggers -->
+                    <div style="display: flex; flex-direction: column; gap: 24px;">
+                        <div class="card sos-hero-card">
+                            <div class="sos-pulse-ring">
+                                <div class="sos-button" onclick="startSosCountdown('Emergency Button Tap')">
+                                    <div class="sos-text">SOS</div>
+                                    <div class="sos-label">PRESS FOR HELP</div>
+                                </div>
+                            </div>
+                            <p class="sos-hint">
+                                Pressing SOS triggers a cancellable 5-second countdown, alerts <strong>Emergency Helpline (8176899218)</strong> and family contacts via SMS/call, starts camera recording, and streams live GPS.
+                            </p>
+
+                            <!-- Quick Triggers Grid -->
+                            <div class="triggers-grid">
+                                <div class="trigger-tile" onclick="startSosCountdown('Shake Gesture (3x)')">
+                                    <span class="tile-icon">📳</span>
+                                    <span class="tile-label">Shake Phone</span>
+                                    <span class="tile-sub">3x Rapid Oscillations</span>
+                                </div>
+                                <div class="trigger-tile" onclick="startVoiceListeningExplicitly()">
+                                    <span class="tile-icon">🎤</span>
+                                    <span class="tile-label">Voice Keyword</span>
+                                    <span class="tile-sub" id="voiceTriggerTileSub">Listening: "Help Help"</span>
+                                </div>
+                                <div class="trigger-tile" onclick="startSosCountdown('Low Battery Auto-Protection')">
+                                    <span class="tile-icon">🪫</span>
+                                    <span class="tile-label">Low Battery</span>
+                                    <span class="tile-sub">Auto &lt; 15% Alert</span>
+                                </div>
+                                <div class="trigger-tile" onclick="testSilentSos()">
+                                    <span class="tile-icon">🤫</span>
+                                    <span class="tile-label">Silent SOS</span>
+                                    <span class="tile-sub">Discreet Dispatch</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Live Voice & Microphone Detection Card -->
+                        <div class="card voice-visualizer-card" id="voiceVisualizerCard">
+                            <div class="card-title-row">
+                                <div class="card-title">
+                                    <span>🎤</span> Real-Time Voice &amp; Audio Guard
+                                </div>
+                                <span class="mic-status-badge listening" id="micStatusBadge">MIC ARMED &amp; LISTENING</span>
+                            </div>
+                            <div style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;" id="voiceLiveHeardText">
+                                Speak your configured phrase (e.g. <strong>"Help Help"</strong>) to activate instant SOS.
+                            </div>
+                            <div class="mic-wave-container">
+                                <span style="font-size: 14px;">🎙️</span>
+                                <div class="mic-level-track">
+                                    <div class="mic-level-fill" id="micLevelFill"></div>
+                                </div>
+                                <button class="btn-secondary" style="padding: 6px 14px; font-size: 12px; white-space: nowrap;" onclick="startVoiceListeningExplicitly()">
+                                    Test / Calibrate Mic
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Active Distress Status Card (Appears during alert) -->
+                        <div class="card" id="activeAlertBanner" style="display: none; border-color: var(--primary-red); background: rgba(255, 42, 85, 0.1);">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div style="display: flex; align-items: center; gap: 12px;">
+                                    <span style="font-size: 24px;">🚨</span>
+                                    <div>
+                                        <div style="font-weight: 800; color: var(--primary-red); font-size: 15px;">SOS DISTRESS BROADCAST ACTIVE</div>
+                                        <div style="font-size: 12px; color: var(--text-primary);" id="activeAlertDetails">Streaming live GPS &amp; recording evidence chunks.</div>
+                                    </div>
+                                </div>
+                                <button class="btn-success" onclick="resolveEmergency()">MARK I AM SAFE</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Nearest Police Station & Live Status -->
+                    <div style="display: flex; flex-direction: column; gap: 24px;">
+                        
+                        <!-- Nearest Police Station (Offline Haversine Calculation) -->
+                        <div class="card police-card">
+                            <div class="card-title-row">
+                                <div class="card-title">
+                                    <span>👮</span> Nearest Police Station
+                                </div>
+                                <span style="font-size: 10px; font-weight: 800; color: var(--neon-green); background: rgba(0, 230, 118, 0.15); padding: 4px 8px; border-radius: 6px;">
+                                    OFFLINE DATABASE
+                                </span>
+                            </div>
+
+                            <div style="font-size: 17px; font-weight: 800; color: var(--text-primary);" id="nearestStationName">
+                                Demo Police Station (Central Safety Control)
+                            </div>
+                            <div style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;" id="nearestStationDetails">
+                                Distance: 1.2 km away • Helpline: 8176899218
+                            </div>
+
+                            <a href="tel:8176899218" class="police-phone-btn" id="policeCallBtn">
+                                <span>📞</span> CALL DEMO POLICE (8176899218)
+                            </a>
+                        </div>
+
+                        <!-- Live GPS & Location Card -->
+                        <div class="card">
+                            <div class="card-title-row">
+                                <div class="card-title">
+                                    <span>📍</span> Live Location Monitor
+                                </div>
+                                <span style="font-size: 11px; color: var(--neon-green); font-weight: 700;">
+                                    ● REAL-TIME
+                                </span>
+                            </div>
+
+                            <div style="font-size: 13px; color: var(--text-primary); line-height: 1.6;">
+                                <div><strong>Latitude:</strong> <span id="currentLat">28.6328</span></div>
+                                <div><strong>Longitude:</strong> <span id="currentLon">77.2197</span></div>
+                                <div><strong>Accuracy:</strong> <span id="currentAcc">± 6 meters</span></div>
+                                <div><strong>Last Cached:</strong> <span id="lastCacheTime">Just now</span></div>
+                            </div>
+
+                            <button class="btn-primary" style="width: 100%; margin-top: 14px; justify-content: center;" onclick="switchView('livemap')">
+                                🛰️ Open Full Screen Tracking Map
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 2: Live GPS Map & Tracking Portal -->
+            <section class="view-section" id="viewLiveMap">
+                <div class="card-title-row">
+                    <div>
+                        <h2 style="font-family: var(--font-heading); font-size: 22px;">Live Emergency Tracking Map</h2>
+                        <p style="font-size: 13px; color: var(--text-secondary);">Real-time GPS breadcrumb tracking with high-accuracy location streaming.</p>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn-primary" onclick="recenterMap()">🎯 Recenter Map</button>
+                        <button class="btn-success" onclick="shareLiveTrackingLink()">🔗 Copy Family Tracking Link</button>
+                    </div>
+                </div>
+
+                <div class="map-card-wrapper">
+                    <div id="dashboardMap"></div>
+                    <div class="map-floating-panel">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <span class="status-dot" style="color: var(--neon-green);"></span>
+                            <div>
+                                <div style="font-weight: 700; font-size: 13px;" id="mapTrackUserLabel">Priya Sharma's Live Distress Location</div>
+                                <div style="font-size: 11px; color: var(--text-secondary);" id="mapTrackSpeed">Speed: 0 km/h • High Precision GPS</div>
+                            </div>
+                        </div>
+                        <a href="#" id="openExternalGmaps" target="_blank" style="color: var(--amber-gold); font-size: 12px; font-weight: 700; text-decoration: none;">
+                            Open in Google Maps &rarr;
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 3: User Safety Profile -->
+            <section class="view-section" id="viewProfile">
+                <div class="card-title-row">
+                    <div>
+                        <h2 style="font-family: var(--font-heading); font-size: 22px;">My Safety Profile &amp; Medical Card</h2>
+                        <p style="font-size: 13px; color: var(--text-secondary);">Essential identification and emergency responder data broadcasted during distress alerts.</p>
+                    </div>
+                    <button class="btn-primary" style="background: transparent; border: 1px solid var(--primary-red); color: var(--primary-red);" onclick="handleLogout()">
+                        🚪 Log Out / Change Account
+                    </button>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 320px 1fr; gap: 24px;">
+                    <!-- Left Profile Card -->
+                    <div class="card" style="text-align: center; display: flex; flex-direction: column; align-items: center; padding: 30px 20px;">
+                        <div style="width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, var(--primary-red), var(--amber-gold)); color: #000; font-size: 32px; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 25px var(--primary-red-glow); margin-bottom: 14px;" id="profileCardAvatar">
+                            PS
+                        </div>
+                        <h3 style="font-family: var(--font-heading); font-size: 20px;" id="profileCardName">Priya Sharma</h3>
+                        <div style="font-size: 13px; color: var(--text-secondary);" id="profileCardContact">+91 9876543210</div>
+                        
+                        <div style="margin-top: 16px; padding: 6px 14px; border-radius: 20px; font-size: 11px; font-weight: 800; background: rgba(0,230,118,0.15); color: var(--neon-green); border: 1px solid var(--neon-green);">
+                            🛡️ SHIELD VERIFIED
+                        </div>
+
+                        <div style="margin-top: 24px; text-align: left; width: 100%; border-top: 1px solid var(--card-border); padding-top: 16px; font-size: 13px; display: flex; flex-direction: column; gap: 8px;">
+                            <div>🩸 <strong>Blood Group:</strong> <span style="color: var(--primary-red); font-weight: 800;" id="profileCardBlood">B+</span></div>
+                            <div>🏠 <strong>City:</strong> <span id="profileCardAddress">New Delhi</span></div>
+                            <div>⚠️ <strong>Allergies:</strong> <span id="profileCardMedical">None</span></div>
+                        </div>
+                    </div>
+
+                    <!-- Right Edit Form -->
+                    <div class="card">
+                        <div class="card-title" style="margin-bottom: 20px;">
+                            <span>✏️</span> Edit Safety Profile Details
+                        </div>
+                        <form onsubmit="saveProfileEdits(event)">
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                                <div class="form-group">
+                                    <label class="form-label">Full Name</label>
+                                    <input type="text" class="form-input" id="profileEditName" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Phone Number</label>
+                                    <input type="tel" class="form-input" id="profileEditPhone" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Email Address</label>
+                                    <input type="email" class="form-input" id="profileEditEmail" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Blood Group</label>
+                                    <select class="form-input" id="profileEditBlood">
+                                        <option value="B+">B Positive (B+)</option>
+                                        <option value="O+">O Positive (O+)</option>
+                                        <option value="A+">A Positive (A+)</option>
+                                        <option value="AB+">AB Positive (AB+)</option>
+                                        <option value="O-">O Negative (O-)</option>
+                                        <option value="A-">A Negative (A-)</option>
+                                        <option value="B-">B Negative (B-)</option>
+                                        <option value="AB-">AB Negative (AB-)</option>
+                                    </select>
+                                </div>
+                                <div class="form-group" style="grid-column: 1 / -1;">
+                                    <label class="form-label">Home Address / Location</label>
+                                    <input type="text" class="form-input" id="profileEditAddress">
+                                </div>
+                                <div class="form-group" style="grid-column: 1 / -1;">
+                                    <label class="form-label">Emergency Medical Notes</label>
+                                    <input type="text" class="form-input" id="profileEditMedical">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-success" style="margin-top: 10px;">
+                                Save Profile Changes
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 4: Trusted Contacts Manager -->
+            <section class="view-section" id="viewContacts">
+                <div class="card-title-row">
+                    <div>
+                        <h2 style="font-family: var(--font-heading); font-size: 22px;">Trusted Family Contacts</h2>
+                        <p style="font-size: 13px; color: var(--text-secondary);">These contacts will instantly receive SOS SMS, email alerts, and live tracking links.</p>
+                    </div>
+                    <button class="btn-primary" onclick="openAddContactModal()">+ Add Emergency Contact</button>
+                </div>
+
+                <div class="contacts-grid" id="contactsListContainer">
+                    <!-- Dynamic Contact Cards injected here -->
+                </div>
+            </section>
+
+            <!-- VIEW 5: Evidence Vault -->
+            <section class="view-section" id="viewEvidence">
+                <div class="card-title-row">
+                    <div>
+                        <h2 style="font-family: var(--font-heading); font-size: 22px;">Camera &amp; Audio Evidence Vault</h2>
+                        <p style="font-size: 13px; color: var(--text-secondary);">Automatic 30-second audio and video recordings captured during emergency SOS alerts.</p>
+                    </div>
+                    <button class="btn-primary" onclick="testLiveCameraRecording()">📹 Test Record Sample (10s)</button>
+                </div>
+
+                <div class="contacts-grid" id="evidenceListContainer">
+                    <!-- Dynamic Evidence Cards injected here -->
+                </div>
+            </section>
+
+            <!-- VIEW 6: Settings -->
+            <section class="view-section" id="viewSettings">
+                <div class="card-title-row">
+                    <div>
+                        <h2 style="font-family: var(--font-heading); font-size: 22px;">Safety &amp; Trigger Settings</h2>
+                        <p style="font-size: 13px; color: var(--text-secondary);">Configure custom voice trigger phrases, countdown timers, and sensitivity thresholds.</p>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="card">
+                        <div class="card-title"><span>👤</span> Emergency Dispatch Profile</div>
+                        <div class="form-group" style="margin-top: 14px;">
+                            <label class="form-label">Default Emergency Helpline Number</label>
+                            <input type="text" class="form-input" id="settingPolicePhone" value="8176899218" onchange="saveSettings()">
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title"><span>🎤</span> Voice Recognition Keywords</div>
+                        <div class="form-group" style="margin-top: 14px;">
+                            <label class="form-label">Trigger Phrase (Starts SOS)</label>
+                            <input type="text" class="form-input" id="settingTriggerPhrase" value="help help" onchange="saveSettings()">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Cancel Phrase (Stops Countdown)</label>
+                            <input type="text" class="form-input" id="settingCancelPhrase" value="i am safe" onchange="saveSettings()">
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title"><span>⏱️</span> Countdown Timer Duration</div>
+                        <div class="form-group" style="margin-top: 14px;">
+                            <label class="form-label">Seconds before sending SOS: <span id="countdownLabel">5s</span></label>
+                            <input type="range" min="3" max="10" value="5" id="settingCountdownSecs" style="width: 100%; accent-color: var(--primary-red);" oninput="document.getElementById('countdownLabel').textContent = this.value + 's'; saveSettings();">
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title"><span>📳</span> Accelerometer Shake Detection</div>
+                        <div class="form-group" style="margin-top: 14px;">
+                            <label class="form-label">Shake Sensitivity Threshold</label>
+                            <input type="range" min="10" max="30" value="15" id="settingShakeSens" style="width: 100%; accent-color: var(--neon-green);" onchange="saveSettings()">
+                            <div style="font-size: 11px; color: var(--text-secondary); margin-top: 6px;">Requires 3 rapid oscillations to prevent false bag/pocket alarms.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- FULL SCREEN SOS 5-SECOND COUNTDOWN MODAL -->
+    <div class="countdown-modal" id="countdownModal">
+        <div class="countdown-title">
+            <span>🚨</span> SOS EMERGENCY TRIGGERED
+        </div>
+        <div class="countdown-badge" id="modalTriggerReason">Triggered via Emergency Button</div>
+
+        <div class="countdown-circle" id="modalCountdownNumber">5</div>
+
+        <p style="font-size: 15px; color: rgba(255,255,255,0.85); max-width: 480px; line-height: 1.5; margin-bottom: 24px;">
+            Alerting <strong>Emergency Helpline (8176899218)</strong>, dispatching SMS to all family contacts, starting camera evidence, and broadcasting live location in <span id="modalSecsLeft" style="color: var(--primary-red); font-weight: 800;">5</span>s...
+        </p>
+
+        <button class="cancel-sos-btn" onclick="cancelSosCountdown()">
+            ✅ I AM SAFE • CANCEL SOS NOW
+        </button>
+
+        <div style="font-size: 12px; color: var(--text-secondary); margin-top: 20px;">
+            💡 You can also say aloud <strong>"I am safe"</strong> to cancel instantly.
+        </div>
+    </div>
+
+    <!-- ADD CONTACT MODAL -->
+    <div class="modal-backdrop" id="addContactModal">
+        <div class="modal-card">
+            <h3 style="font-family: var(--font-heading); font-size: 20px; margin-bottom: 16px;">Add Trusted Contact</h3>
+            <form onsubmit="saveNewContact(event)">
+                <div class="form-group">
+                    <label class="form-label">Contact Name</label>
+                    <input type="text" class="form-input" id="newContactName" required placeholder="e.g. Mom / Dad / Sister">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Phone Number (with country code)</label>
+                    <input type="tel" class="form-input" id="newContactPhone" required placeholder="e.g. +91 9876543210">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email Address (for live map link)</label>
+                    <input type="email" class="form-input" id="newContactEmail" required placeholder="e.g. family@example.com">
+                </div>
+                <div class="form-group" style="flex-direction: row; align-items: center; gap: 10px;">
+                    <input type="checkbox" id="newContactPrimary" style="width: 18px; height: 18px; accent-color: var(--primary-red);">
+                    <label for="newContactPrimary" style="font-size: 13px; color: var(--text-primary); cursor: pointer;">Set as Primary Emergency Contact</label>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px;">
+                    <button type="button" class="btn-primary" style="background: transparent; border: 1px solid var(--card-border);" onclick="closeAddContactModal()">Cancel</button>
+                    <button type="submit" class="btn-success">Save Contact</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION BANNER -->
+    <div class="toast-banner" id="toastBanner"></div>
+
+    <!-- Application Logic -->
+    <script src="app.js"></script>
+</body>
+</html>
