@@ -9,6 +9,9 @@ android {
     namespace = "com.safesignal.app"
     compileSdk = 34
 
+    val homeDir = System.getProperty("user.home") ?: "C:/Users/pc"
+    layout.buildDirectory.set(file("$homeDir/.safesignal_build/app"))
+
     defaultConfig {
         applicationId = "com.safesignal.app"
         minSdk = 26

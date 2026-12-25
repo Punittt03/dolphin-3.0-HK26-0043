@@ -8,7 +8,12 @@ enum class TriggerType {
     SHAKE,
     VOICE_PHRASE,
     LOW_BATTERY_AUTO,
-    TEST_MODE
+    TEST_MODE,
+    FIRE_ALERT,
+    ACCIDENT_CRASH,
+    ROUTE_DEVIATION,
+    UNUSUAL_STOP,
+    OFFLINE_BLE_RELAY
 }
 
 enum class AlertStatus {

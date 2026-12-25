@@ -45,11 +45,23 @@ fun CountdownOverlay(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.fillMaxWidth()
         ) {
+            val headerTitle = when (triggerType) {
+                TriggerType.FIRE_ALERT -> "🔥 FIRE EMERGENCY"
+                TriggerType.ACCIDENT_CRASH -> "🚗 ACCIDENT / CRASH"
+                else -> "🚨 SOS TRIGGERED"
+            }
+
+            val themeColor = when (triggerType) {
+                TriggerType.FIRE_ALERT -> Color(0xFFFF5722)
+                TriggerType.ACCIDENT_CRASH -> Color(0xFFFF9800)
+                else -> CrimsonRed
+            }
+
             Text(
-                text = "🚨 SOS TRIGGERED",
+                text = headerTitle,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = CrimsonRed,
+                color = themeColor,
                 letterSpacing = 1.5.sp
             )
 
@@ -60,6 +72,11 @@ fun CountdownOverlay(
                 TriggerType.SHAKE -> "Triggered via Shake Gesture"
                 TriggerType.VOICE_PHRASE -> "Triggered via Voice Keyword"
                 TriggerType.LOW_BATTERY_AUTO -> "Triggered via Low Battery Protection"
+                TriggerType.FIRE_ALERT -> "Fire Hazard Detected • Evacuate Area Immediately"
+                TriggerType.ACCIDENT_CRASH -> "High-G Vehicular Impact Collision Detected"
+                TriggerType.ROUTE_DEVIATION -> "Safe Walk Route Deviation Detected"
+                TriggerType.UNUSUAL_STOP -> "Safe Walk In-Transit Stationary Stop Detected"
+                TriggerType.OFFLINE_BLE_RELAY -> "Offline SOS Relayed via Nearby Peer"
                 TriggerType.TEST_MODE -> "Test Mode Triggered"
             }
 
@@ -80,10 +97,10 @@ fun CountdownOverlay(
                     .clip(CircleShape)
                     .background(
                         Brush.radialGradient(
-                            listOf(CrimsonRed.copy(alpha = 0.3f), Color.Transparent)
+                            listOf(themeColor.copy(alpha = 0.3f), Color.Transparent)
                         )
                     )
-                    .border(4.dp, CrimsonRed, CircleShape),
+                    .border(4.dp, themeColor, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -96,8 +113,14 @@ fun CountdownOverlay(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            val dispatchDesc = when (triggerType) {
+                TriggerType.FIRE_ALERT -> "Dialing Fire Brigade (101), broadcasting live GPS coordinates & dispatching SMS in $secondsRemaining seconds..."
+                TriggerType.ACCIDENT_CRASH -> "Calling Ambulance / Trauma Services (108), broadcasting live GPS & medical profile in $secondsRemaining seconds..."
+                else -> "Alerting Emergency Police (112), Family & starting Camera Evidence in $secondsRemaining seconds..."
+            }
+
             Text(
-                text = "Alerting Emergency Line (8176899218), Family & starting Camera Evidence in $secondsRemaining seconds...",
+                text = dispatchDesc,
                 fontSize = 14.sp,
                 color = Color.White.copy(alpha = 0.8f),
                 textAlign = TextAlign.Center,

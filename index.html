@@ -213,6 +213,14 @@
                 <span class="nav-icon">🛡️</span>
                 <span>Personal Shield</span>
             </div>
+            <div class="nav-link" onclick="switchView('fire')">
+                <span class="nav-icon">🔥</span>
+                <span>Fire Emergency Portal</span>
+            </div>
+            <div class="nav-link" onclick="switchView('accident')">
+                <span class="nav-icon">🚗</span>
+                <span>Accident &amp; Crash Portal</span>
+            </div>
             <div class="nav-link" onclick="switchView('livemap')">
                 <span class="nav-icon">🛰️</span>
                 <span>Live GPS Map</span>
@@ -250,17 +258,48 @@
             <section class="view-section active" id="viewDashboard">
                 
                 <!-- Safe Mode Banner -->
-                <div class="card safe-mode-banner">
+                <div class="card safe-mode-banner" id="homeSafeModeBanner">
                     <div>
-                        <div style="font-size: 16px; font-weight: 800;">Safe Mode Protection</div>
-                        <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">
-                            Background voice keyword recognition &amp; 3x rapid shake sensors are actively guarding you.
+                        <div style="font-size: 16px; font-weight: 800;" id="homeSafeModeTitle">Safe Mode Protection: ACTIVE</div>
+                        <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;" id="homeSafeModeDesc">
+                            Background voice keyword, 3x shake, fire auto-alert &amp; crash sensors are actively guarding you.
+                        </div>
+                        <div id="homeSafeModeWarning" style="display: none; margin-top: 8px;" class="safe-mode-warning-pill disarmed">
+                            ⚠️ Safe Mode is OFF: Automatic accident &amp; fire emergency triggers are disarmed.
                         </div>
                     </div>
                     <label class="toggle-switch">
                         <input type="checkbox" id="safeModeToggle" checked onchange="handleSafeModeToggle(this.checked)">
                         <span class="toggle-slider"></span>
                     </label>
+                </div>
+
+                <!-- NEW: Emergency Quick Action Strip (Fire 101 & Accident 108) -->
+                <div class="home-emergency-strip">
+                    <div class="home-emergency-card fire" onclick="switchView('fire')">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <span style="font-size: 28px;">🔥</span>
+                            <div>
+                                <div style="font-weight: 800; font-size: 14px; color: var(--fire-orange);">Fire Emergency</div>
+                                <div style="font-size: 11px; color: var(--text-secondary);">Call Fire Brigade (101) &amp; Dispatch Location</div>
+                            </div>
+                        </div>
+                        <button class="emergency-btn-pill fire" onclick="event.stopPropagation(); triggerEmergencyAlert('fire', 'Home Quick Fire Trigger')">
+                            CALL 101 &rarr;
+                        </button>
+                    </div>
+                    <div class="home-emergency-card accident" onclick="switchView('accident')">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <span style="font-size: 28px;">🚗</span>
+                            <div>
+                                <div style="font-weight: 800; font-size: 14px; color: var(--crash-amber);">Accident / Crash</div>
+                                <div style="font-size: 11px; color: var(--text-secondary);">Call Ambulance (108) &amp; Trauma Dispatch</div>
+                            </div>
+                        </div>
+                        <button class="emergency-btn-pill accident" onclick="event.stopPropagation(); triggerEmergencyAlert('accident', 'Home Quick Accident Trigger')">
+                            CALL 108 &rarr;
+                        </button>
+                    </div>
                 </div>
 
                 <div class="dashboard-grid">
@@ -386,6 +425,327 @@
                             <button class="btn-primary" style="width: 100%; margin-top: 14px; justify-content: center;" onclick="switchView('livemap')">
                                 🛰️ Open Full Screen Tracking Map
                             </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW: Fire Emergency & Disaster Response Command Center -->
+            <section class="view-section" id="viewFireDashboard">
+                <div class="card-title-row">
+                    <div>
+                        <h2 class="dashboard-hero-title" style="color: var(--fire-orange);">
+                            <span>🔥</span> Fire Emergency &amp; Fire Brigade Command Center
+                        </h2>
+                        <p style="font-size: 13px; color: var(--text-secondary);">
+                            Automated Fire Brigade (101) dispatch, live smoke &amp; heat monitoring, nearest fire tender routing, and evacuation coordination.
+                        </p>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <a href="tel:101" class="btn-primary" style="background: var(--fire-flame); border-color: var(--fire-flame); text-decoration: none;" id="directFireCallBtn">
+                            📞 Direct Call Fire Brigade (101)
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Safe Mode Banner for Fire -->
+                <div class="safe-mode-status-box fire-theme-banner" id="fireSafeModeBanner">
+                    <div style="display: flex; align-items: center; gap: 14px;">
+                        <span style="font-size: 26px;" id="fireSafeModeIcon">🛡️</span>
+                        <div>
+                            <div style="font-weight: 800; font-size: 14px; color: var(--text-primary);" id="fireSafeModeTitle">
+                                Safe Mode Fire Protection: ACTIVE
+                            </div>
+                            <div style="font-size: 12px; color: var(--text-secondary);" id="fireSafeModeSubtitle">
+                                Heat/smoke sensors and automated Fire Brigade (101) emergency calls are ARMED.
+                            </div>
+                            <div id="fireSafeModeWarning" style="display: none; margin-top: 6px;" class="safe-mode-warning-pill disarmed">
+                                ⚠️ Safe Mode is OFF: Automatic fire calls will NOT trigger. Turn Safe Mode ON to arm.
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="fireSafeModeToggle" checked onchange="handleSafeModeToggle(this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <!-- Left: Hero Fire Alarm Button & Emergency Triggers -->
+                    <div style="display: flex; flex-direction: column; gap: 20px;">
+                        <div class="card emergency-hero-container">
+                            <div class="fire-pulse-ring">
+                                <div class="fire-big-btn" onclick="triggerEmergencyAlert('fire', 'Fire Alarm Button Tap')">
+                                    <span style="font-size: 38px;">🔥</span>
+                                    <span style="font-weight: 900; font-size: 16px; margin-top: 4px;">FIRE SOS</span>
+                                    <span style="font-size: 10px; font-weight: 800; opacity: 0.9;">CALL 101</span>
+                                </div>
+                            </div>
+                            <h3 style="font-size: 18px; font-weight: 800; color: var(--text-primary); margin-bottom: 6px;">
+                                One-Touch Fire Brigade Dispatch
+                            </h3>
+                            <p style="font-size: 12px; color: var(--text-secondary); max-width: 440px; margin-bottom: 16px;">
+                                Triggers 5-second countdown, dials <strong>Fire Brigade (101)</strong>, broadcasts exact GPS coordinates, sends priority SMS to family, and sounds fire evacuation siren.
+                            </p>
+
+                            <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: 100%;">
+                                <button class="btn-primary" style="background: rgba(255, 87, 34, 0.2); border: 1px solid var(--fire-orange); color: var(--fire-orange);" onclick="simulateFireTrigger()">
+                                    🧪 Simulate Smoke &amp; Heat Trigger
+                                </button>
+                                <button class="btn-secondary" style="padding: 10px 16px;" onclick="playFireSirenSound()">
+                                    🔊 Test Fire Siren Alarm
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Live Thermal & Smoke Telemetry -->
+                        <div class="card">
+                            <div class="card-title-row">
+                                <div class="card-title">
+                                    <span>🌡️</span> Environmental Hazard Sensors &amp; Air Quality
+                                </div>
+                                <span class="status-pill" id="fireHazardBadge" style="color: var(--neon-green); border-color: var(--neon-green); background: rgba(0, 230, 118, 0.1);">
+                                    NORMAL
+                                </span>
+                            </div>
+
+                            <div class="telemetry-grid">
+                                <div class="telemetry-card">
+                                    <div class="telemetry-label">
+                                        <span>🔥</span> Ambient Temperature
+                                    </div>
+                                    <div class="telemetry-value" id="fireTempGauge">28°C</div>
+                                    <div class="telemetry-sub">Threshold: &gt; 55°C indicates flame</div>
+                                    <div class="meter-track">
+                                        <div class="meter-fill-fire" id="fireTempBar" style="width: 25%;"></div>
+                                    </div>
+                                </div>
+
+                                <div class="telemetry-card">
+                                    <div class="telemetry-label">
+                                        <span>💨</span> Smoke Density Index
+                                    </div>
+                                    <div class="telemetry-value" id="fireSmokeGauge">18 PPM</div>
+                                    <div class="telemetry-sub">Safe &lt; 50 PPM | Danger &gt; 150 PPM</div>
+                                    <div class="meter-track">
+                                        <div class="meter-fill-fire" id="fireSmokeBar" style="width: 15%;"></div>
+                                    </div>
+                                </div>
+
+                                <div class="telemetry-card">
+                                    <div class="telemetry-label">
+                                        <span>🚒</span> Fire Tender Unit ETA
+                                    </div>
+                                    <div class="telemetry-value" id="fireTenderEta">~4 Mins</div>
+                                    <div class="telemetry-sub" id="fireTenderStatus">Ready at Station</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Evacuation Guidelines Card -->
+                        <div class="card">
+                            <div class="card-title-row">
+                                <div class="card-title">
+                                    <span>🏃</span> Life Safety Evacuation Protocol
+                                </div>
+                            </div>
+                            <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+                                <div class="evac-step-item">
+                                    <div class="evac-step-num">1</div>
+                                    <div>
+                                        <div style="font-weight: 700; font-size: 13px;">Crawl Low Under Smoke</div>
+                                        <div style="font-size: 11px; color: var(--text-secondary);">Clean breathable air remains 1-2 feet above floor level.</div>
+                                    </div>
+                                </div>
+                                <div class="evac-step-item">
+                                    <div class="evac-step-num">2</div>
+                                    <div>
+                                        <div style="font-weight: 700; font-size: 13px;">Check Doors with Back of Hand</div>
+                                        <div style="font-size: 11px; color: var(--text-secondary);">If door handle or surface feels hot, do not open. Find alternate exit.</div>
+                                    </div>
+                                </div>
+                                <div class="evac-step-item">
+                                    <div class="evac-step-num">3</div>
+                                    <div>
+                                        <div style="font-weight: 700; font-size: 13px;">Use Fire Stairs • Avoid Elevators</div>
+                                        <div style="font-size: 11px; color: var(--text-secondary);">Elevator shafts act as chimneys and can lose power instantly.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Nearest Fire Stations Directory -->
+                    <div style="display: flex; flex-direction: column; gap: 20px;">
+                        <div class="card">
+                            <div class="card-title-row">
+                                <div class="card-title">
+                                    <span>🚒</span> Nearest Fire Stations (Delhi NCR)
+                                </div>
+                                <span style="font-size: 10px; font-weight: 800; color: var(--fire-orange); background: rgba(255, 87, 34, 0.15); padding: 4px 8px; border-radius: 6px;">
+                                    OFFLINE READY
+                                </span>
+                            </div>
+                            <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">
+                                Direct telephone lines &amp; spatial routing to closest Fire Tender Depots.
+                            </div>
+
+                            <div class="directory-grid" style="grid-template-columns: 1fr;" id="fireStationsListContainer">
+                                <!-- Injected dynamically by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW: Accident & Vehicle Crash Emergency Command Center -->
+            <section class="view-section" id="viewAccidentDashboard">
+                <div class="card-title-row">
+                    <div>
+                        <h2 class="dashboard-hero-title" style="color: var(--crash-amber);">
+                            <span>🚗</span> Accident &amp; Vehicle Crash Response Center
+                        </h2>
+                        <p style="font-size: 13px; color: var(--text-secondary);">
+                            Automated G-Force collision detection, 108 Ambulance &amp; Trauma care dispatch, roll-over telemetry, and emergency medical card broadcast.
+                        </p>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <a href="tel:108" class="btn-primary" style="background: var(--crash-amber); color: #000; border-color: var(--crash-amber); text-decoration: none;" id="directAmbulanceCallBtn">
+                            📞 Call Ambulance (108)
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Safe Mode Banner for Accident -->
+                <div class="safe-mode-status-box crash-theme-banner" id="accidentSafeModeBanner">
+                    <div style="display: flex; align-items: center; gap: 14px;">
+                        <span style="font-size: 26px;" id="accidentSafeModeIcon">🛡️</span>
+                        <div>
+                            <div style="font-weight: 800; font-size: 14px; color: var(--text-primary);" id="accidentSafeModeTitle">
+                                Safe Mode Crash Protection: ACTIVE
+                            </div>
+                            <div style="font-size: 12px; color: var(--text-secondary);" id="accidentSafeModeSubtitle">
+                                Real-time Accelerometer G-Force impact sensor &amp; crash auto-call are ARMED.
+                            </div>
+                            <div id="accidentSafeModeWarning" style="display: none; margin-top: 6px;" class="safe-mode-warning-pill disarmed">
+                                ⚠️ Safe Mode is OFF: Automatic crash calls will NOT trigger. Turn Safe Mode ON to arm.
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="accidentSafeModeToggle" checked onchange="handleSafeModeToggle(this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <!-- Left: Hero Crash Button & Controls -->
+                    <div style="display: flex; flex-direction: column; gap: 20px;">
+                        <div class="card crash-hero-container">
+                            <div class="fire-pulse-ring">
+                                <div class="crash-big-btn" onclick="triggerEmergencyAlert('accident', 'Vehicle Crash Button Tap')">
+                                    <span style="font-size: 38px;">💥</span>
+                                    <span style="font-weight: 900; font-size: 15px; margin-top: 4px;">CRASH SOS</span>
+                                    <span style="font-size: 10px; font-weight: 800; opacity: 0.9;">CALL 108</span>
+                                </div>
+                            </div>
+                            <h3 style="font-size: 18px; font-weight: 800; color: var(--text-primary); margin-bottom: 6px;">
+                                High-Speed Collision &amp; Crash Assistance
+                            </h3>
+                            <p style="font-size: 12px; color: var(--text-secondary); max-width: 440px; margin-bottom: 16px;">
+                                Auto-detects severe vehicular impacts (> 2.5G deceleration), dials <strong>Emergency Ambulance (108)</strong>, transmits GPS location &amp; medical data, and notifies trusted contacts.
+                            </p>
+
+                            <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: 100%;">
+                                <button class="btn-primary" style="background: rgba(255, 184, 0, 0.2); border: 1px solid var(--crash-amber); color: var(--crash-amber);" onclick="simulateCrashTrigger()">
+                                    🧪 Simulate High-G Collision Crash
+                                </button>
+                                <button class="btn-secondary" style="padding: 10px 16px;" onclick="playCrashSirenSound()">
+                                    🔊 Test Crash Alert Siren
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Real-Time Crash Telemetry Gauges -->
+                        <div class="card">
+                            <div class="card-title-row">
+                                <div class="card-title">
+                                    <span>📳</span> Live Crash &amp; Motion Telemetry
+                                </div>
+                                <span class="status-pill" id="crashImpactBadge" style="color: var(--neon-green); border-color: var(--neon-green); background: rgba(0, 230, 118, 0.1);">
+                                    SMOOTH MOTION
+                                </span>
+                            </div>
+
+                            <div class="telemetry-grid">
+                                <div class="telemetry-card">
+                                    <div class="telemetry-label">
+                                        <span>⚡</span> Real-time Impact Force
+                                    </div>
+                                    <div class="telemetry-value" id="crashGforceGauge">1.02 G</div>
+                                    <div class="telemetry-sub">Threshold: &gt; 2.5G triggers auto-alarm</div>
+                                    <div class="meter-track">
+                                        <div class="meter-fill-gforce" id="crashGforceBar" style="width: 20%;"></div>
+                                    </div>
+                                </div>
+
+                                <div class="telemetry-card">
+                                    <div class="telemetry-label">
+                                        <span>🔄</span> Roll-Over Tilt Angle
+                                    </div>
+                                    <div class="telemetry-value" id="crashTiltGauge">2° (Level)</div>
+                                    <div class="telemetry-sub">&gt; 45° indicates vehicle rollover</div>
+                                </div>
+
+                                <div class="telemetry-card">
+                                    <div class="telemetry-label">
+                                        <span>🚑</span> Ambulance Dispatch ETA
+                                    </div>
+                                    <div class="telemetry-value" id="ambulanceEta">~5 Mins</div>
+                                    <div class="telemetry-sub" id="ambulanceStatus">Standby Ready</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Victim Emergency Medical Card Broadcast -->
+                        <div class="card">
+                            <div class="card-title-row">
+                                <div class="card-title">
+                                    <span>🩸</span> Emergency Medical Information (Broadcast to EMTs)
+                                </div>
+                                <button class="btn-secondary" style="padding: 4px 10px; font-size: 11px;" onclick="switchView('profile')">Edit</button>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; font-size: 13px;">
+                                <div><strong>Victim:</strong> <span id="accidentVictimName">Priya Sharma</span></div>
+                                <div><strong>Blood Group:</strong> <span id="accidentVictimBlood" style="color: var(--primary-red); font-weight: 800;">B+</span></div>
+                                <div><strong>Age / Gender:</strong> <span id="accidentVictimAgeGender">24 / Female</span></div>
+                                <div><strong>Allergies / Notes:</strong> <span id="accidentVictimMedical">Asthmatic</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Nearest Trauma Centers & Hospitals -->
+                    <div style="display: flex; flex-direction: column; gap: 20px;">
+                        <div class="card">
+                            <div class="card-title-row">
+                                <div class="card-title">
+                                    <span>🏥</span> Nearest Trauma Centers &amp; Hospitals
+                                </div>
+                                <span style="font-size: 10px; font-weight: 800; color: #00E5FF; background: rgba(0, 229, 255, 0.15); padding: 4px 8px; border-radius: 6px;">
+                                    EMERGENCY 108
+                                </span>
+                            </div>
+                            <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">
+                                24x7 Critical Trauma care units with immediate ambulance dispatch.
+                            </div>
+
+                            <div class="directory-grid" style="grid-template-columns: 1fr;" id="hospitalsListContainer">
+                                <!-- Injected dynamically by JS -->
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -562,6 +922,53 @@
                         </div>
                     </div>
 
+                    <!-- Multi-Language Voice Recognition -->
+                    <div class="card" style="grid-column: 1 / -1;">
+                        <div class="card-title"><span>🌐</span> Multi-Language Voice Trigger</div>
+                        <p style="font-size: 12px; color: var(--text-secondary); margin: 4px 0 14px 0;">
+                            Select your regional language for voice recognition. The system will listen for emergency keywords in the selected language's native script <strong>and</strong> romanized (English) pronunciation.
+                        </p>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                            <div class="form-group">
+                                <label class="form-label">Regional Language</label>
+                                <select class="form-input" id="settingVoiceLanguage" onchange="saveSettings()" style="cursor: pointer; padding: 10px 14px; background: var(--bg-dark); color: #FFF; border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; font-size: 14px;">
+                                    <option value="ALL">🇮🇳 All Indian Languages (Auto-Detect)</option>
+                                    <option value="hi">🟠 Hindi — हिंदी</option>
+                                    <option value="en">🔵 English (India)</option>
+                                    <option value="bn">🟢 Bengali — বাংলা</option>
+                                    <option value="mr">🟠 Marathi — मराठी</option>
+                                    <option value="te">🟡 Telugu — తెలుగు</option>
+                                    <option value="ta">🔴 Tamil — தமிழ்</option>
+                                    <option value="kn">🟣 Kannada — ಕನ್ನಡ</option>
+                                    <option value="gu">🟤 Gujarati — ગુજરાતી</option>
+                                    <option value="pa">🟡 Punjabi — ਪੰਜਾਬੀ</option>
+                                    <option value="ml">🟢 Malayalam — മലയാളം</option>
+                                    <option value="or">🔵 Odia — ଓଡ଼ିଆ</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Recognition Mode</label>
+                                <div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: rgba(0,230,118,0.06); border: 1px solid rgba(0,230,118,0.15); border-radius: 10px; min-height: 42px;">
+                                    <span style="font-size: 18px;">🎙️</span>
+                                    <span style="font-size: 12px; color: var(--text-secondary);">Native Script + Romanized + Custom phrase — all matched simultaneously</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Live Sample Phrase Preview -->
+                        <div style="margin-top: 12px; padding: 12px 16px; background: var(--bg-dark); border-radius: 10px; border-left: 3px solid var(--neon-green);">
+                            <div style="font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">Sample phrases for selected language</div>
+                            <div id="voiceSamplePhrase" style="font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
+                                <strong style="color: var(--neon-green);">Sample Trigger:</strong> help help / बचाओ &nbsp;|&nbsp; <strong style="color: #4fc3f7;">Sample Cancel:</strong> i am safe / सुरक्षित
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 10px; font-size: 11px; color: var(--text-secondary); padding: 8px 12px; background: rgba(255,165,0,0.06); border-radius: 8px; border: 1px solid rgba(255,165,0,0.12);">
+                            💡 <strong>Tip:</strong> When "Auto-Detect" is selected, the system matches emergency keywords across <strong>all 11 languages</strong> simultaneously. For best accuracy, select your specific regional language.
+                        </div>
+                    </div>
+
                     <div class="card">
                         <div class="card-title"><span>⏱️</span> Countdown Timer Duration</div>
                         <div class="form-group" style="margin-top: 14px;">
@@ -578,6 +985,36 @@
                             <div style="font-size: 11px; color: var(--text-secondary); margin-top: 6px;">Requires 3 rapid oscillations to prevent false bag/pocket alarms.</div>
                         </div>
                     </div>
+
+                    <!-- NEW: Fire Brigade & Ambulance Emergency Numbers -->
+                    <div class="card">
+                        <div class="card-title"><span>🔥</span> Fire Brigade Dispatch Hotline</div>
+                        <div class="form-group" style="margin-top: 14px;">
+                            <label class="form-label">Fire Department Number</label>
+                            <input type="text" class="form-input" id="settingFirePhone" value="101" onchange="saveSettings()">
+                            <div style="font-size: 11px; color: var(--text-secondary); margin-top: 6px;">National Fire Helpline (101) or local Fire HQ line.</div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title"><span>🚑</span> Accident &amp; Trauma Ambulance Hotline</div>
+                        <div class="form-group" style="margin-top: 14px;">
+                            <label class="form-label">Ambulance / Emergency Service Number</label>
+                            <input type="text" class="form-input" id="settingAmbulancePhone" value="108" onchange="saveSettings()">
+                            <div style="font-size: 11px; color: var(--text-secondary); margin-top: 6px;">National Ambulance Service (108 / 102) or Trauma ER line.</div>
+                        </div>
+                    </div>
+
+                    <div class="card" style="grid-column: 1 / -1;">
+                        <div class="card-title"><span>💥</span> High-G Crash &amp; Collision Sensor Sensitivity</div>
+                        <div class="form-group" style="margin-top: 14px;">
+                            <label class="form-label">Collision Impact G-Force Threshold: <span id="crashSensLabel">2.5 G</span></label>
+                            <input type="range" min="15" max="45" value="25" id="settingCrashSens" style="width: 100%; accent-color: var(--crash-amber);" oninput="document.getElementById('crashSensLabel').textContent = (this.value / 10).toFixed(1) + ' G'; saveSettings();">
+                            <div style="font-size: 11px; color: var(--text-secondary); margin-top: 6px;">
+                                🛡️ Governed by Safe Mode: Crash sensors only trigger auto-call when Safe Mode is ON.
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -586,19 +1023,19 @@
 
     <!-- FULL SCREEN SOS 5-SECOND COUNTDOWN MODAL -->
     <div class="countdown-modal" id="countdownModal">
-        <div class="countdown-title">
-            <span>🚨</span> SOS EMERGENCY TRIGGERED
+        <div class="countdown-title" id="modalCountdownTitle">
+            <span id="modalCountdownIcon">🚨</span> <span id="modalCountdownHead">SOS EMERGENCY TRIGGERED</span>
         </div>
         <div class="countdown-badge" id="modalTriggerReason">Triggered via Emergency Button</div>
 
         <div class="countdown-circle" id="modalCountdownNumber">5</div>
 
-        <p style="font-size: 15px; color: rgba(255,255,255,0.85); max-width: 480px; line-height: 1.5; margin-bottom: 24px;">
+        <p style="font-size: 15px; color: rgba(255,255,255,0.85); max-width: 480px; line-height: 1.5; margin-bottom: 24px;" id="modalCountdownDesc">
             Alerting <strong>Emergency Helpline (8176899218)</strong>, dispatching SMS to all family contacts, starting camera evidence, and broadcasting live location in <span id="modalSecsLeft" style="color: var(--primary-red); font-weight: 800;">5</span>s...
         </p>
 
-        <button class="cancel-sos-btn" onclick="cancelSosCountdown()">
-            ✅ I AM SAFE • CANCEL SOS NOW
+        <button class="cancel-sos-btn" id="modalCancelBtn" onclick="cancelSosCountdown()">
+            ✅ I AM SAFE • CANCEL ALERT NOW
         </button>
 
         <div style="font-size: 12px; color: var(--text-secondary); margin-top: 20px;">

@@ -17,6 +17,7 @@ import com.safesignal.app.data.preferences.UserPreferences
 import com.safesignal.app.emergency.EmergencyOrchestrator
 import com.safesignal.app.location.LocationTracker
 import com.safesignal.app.sensors.ShakeDetector
+import com.safesignal.app.sensors.CrashDetector
 import com.safesignal.app.sensors.AndroidVoiceDetector
 import com.safesignal.app.sensors.VoskVoiceDetector
 import com.safesignal.app.ui.MainActivity
@@ -29,6 +30,7 @@ class SafeModeForegroundService : LifecycleService() {
     private lateinit var locationTracker: LocationTracker
     private lateinit var emergencyOrchestrator: EmergencyOrchestrator
     private var shakeDetector: ShakeDetector? = null
+    private var crashDetector: CrashDetector? = null
     private var voskDetector: VoskVoiceDetector? = null
     private var androidVoiceDetector: AndroidVoiceDetector? = null
 
@@ -70,6 +72,14 @@ class SafeModeForegroundService : LifecycleService() {
             emergencyOrchestrator.triggerSos(TriggerType.SHAKE)
         }.apply {
             shakeThreshold = prefs.getShakeThreshold()
+        }
+
+        // Initialize Vehicular Crash & High-G Collision Sensor
+        crashDetector = CrashDetector(this) {
+            Log.w(TAG, "💥 Severe vehicle crash impact detected by Background Service!")
+            emergencyOrchestrator.triggerSos(TriggerType.ACCIDENT_CRASH)
+        }.apply {
+            crashThreshold = prefs.getCrashSensitivity()
         }
 
         // Initialize Multi-lingual Voice Detector
@@ -131,7 +141,7 @@ class SafeModeForegroundService : LifecycleService() {
 
         val notification: Notification = NotificationCompat.Builder(this, SafeSignalApplication.SAFE_MODE_CHANNEL_ID)
             .setContentTitle("SafeSignal Active Protection ON")
-            .setContentText("Listening for: \"${prefs.getTriggerPhrase()}\" • Shake detection active")
+            .setContentText("Listening: \"${prefs.getTriggerPhrase()}\" • Shake & Crash detection active")
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setOngoing(true)
             .setContentIntent(pendingOpenApp)
@@ -168,10 +178,20 @@ class SafeModeForegroundService : LifecycleService() {
             shakeDetector?.shakeThreshold = prefs.getShakeThreshold()
             shakeDetector?.start()
         }
+
+        if (prefs.isCrashDetectionEnabled()) {
+            crashDetector?.crashThreshold = prefs.getCrashSensitivity()
+            crashDetector?.start()
+        }
         
         if (prefs.isVoiceDetectionEnabled()) {
+            androidVoiceDetector?.updateLanguage(prefs.getVoiceLanguage())
             androidVoiceDetector?.updatePhrases(prefs.getTriggerPhrase(), prefs.getCancelPhrase())
             androidVoiceDetector?.startListening()
+        }
+
+        if (prefs.isBleMeshEnabled()) {
+            com.safesignal.app.mesh.BleMeshRelayManager.getInstance(this).startRelayServer()
         }
         
         prefs.setSafeModeEnabled(true)
@@ -181,7 +201,9 @@ class SafeModeForegroundService : LifecycleService() {
         Log.i(TAG, "Stopping SafeSignal background protection engines...")
         locationTracker.stopTracking()
         shakeDetector?.stop()
+        crashDetector?.stop()
         androidVoiceDetector?.stop()
+        com.safesignal.app.mesh.BleMeshRelayManager.getInstance(this).stopRelayServer()
         prefs.setSafeModeEnabled(false)
     }
 

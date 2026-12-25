@@ -4,6 +4,7 @@ import android.location.Location
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -30,13 +31,19 @@ import com.safesignal.app.ui.theme.*
 fun HomeScreen(
     isSafeModeOn: Boolean,
     onToggleSafeMode: (Boolean) -> Unit,
+    isFireShieldOn: Boolean = false,
+    isAccidentShieldOn: Boolean = false,
     emergencyState: EmergencyUiState,
     currentLocation: Location?,
     nearestPoliceStation: Pair<PoliceStation, Double>?,
     onTriggerSos: (TriggerType) -> Unit,
-    onResolveAlert: () -> Unit
+    onResolveAlert: () -> Unit,
+    onNavigateToJourney: () -> Unit = {}
 ) {
     val scrollState = rememberScrollState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val meshManager = remember { com.safesignal.app.mesh.BleMeshRelayManager.getInstance(context) }
+    val meshStatus by meshManager.meshStatus.collectAsState()
 
     Column(
         modifier = Modifier
@@ -68,32 +75,52 @@ fun HomeScreen(
                 )
             }
 
-            // Status Indicator Pill
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = if (isSafeModeOn) NeonGreen.copy(alpha = 0.15f) else CardStroke,
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp,
-                    if (isSafeModeOn) NeonGreen else TextMuted
-                )
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(if (isSafeModeOn) NeonGreen else TextMuted)
-                    )
+            // Status Indicator Pills
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (isSafeModeOn) {
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = NeonGreen.copy(alpha = 0.12f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, NeonGreen.copy(alpha = 0.5f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Bluetooth, contentDescription = null, tint = NeonGreen, modifier = Modifier.size(13.dp))
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text("BLE MESH", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = NeonGreen)
+                        }
+                    }
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (isSafeModeOn) "PROTECTED" else "STANDBY",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isSafeModeOn) NeonGreen else TextMuted
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = if (isSafeModeOn) NeonGreen.copy(alpha = 0.15f) else CardStroke,
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp,
+                        if (isSafeModeOn) NeonGreen else TextMuted
                     )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(if (isSafeModeOn) NeonGreen else TextMuted)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (isSafeModeOn) "PROTECTED" else "STANDBY",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isSafeModeOn) NeonGreen else TextMuted
+                        )
+                    }
                 }
             }
         }
@@ -216,7 +243,159 @@ fun HomeScreen(
             TriggerChip(icon = Icons.Default.BatteryAlert, label = "Auto < 15% Bat")
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Dual Quick Hazard Action Cards (Fire Brigade & Accident Crash)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            // Fire Emergency Card
+            Button(
+                onClick = {
+                    if (!isFireShieldOn) {
+                        android.widget.Toast.makeText(
+                            context,
+                            "🔥 Fire Shield is OFF! Turn ON Fire Shield on the Fire tab to activate Fire Emergency response.",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    } else {
+                        onTriggerSos(TriggerType.FIRE_ALERT)
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E100D)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF5722)),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(64.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("🔥", fontSize = 22.sp)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Column(horizontalAlignment = Alignment.Start) {
+                        Text("Fire Alert", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFF5722))
+                        Text(
+                            if (isFireShieldOn) "Auto Call 101" else "Shield OFF",
+                            fontSize = 10.sp,
+                            color = if (isFireShieldOn) TextMuted else Color(0xFFFF5722)
+                        )
+                    }
+                }
+            }
+
+            // Accident Emergency Card
+            Button(
+                onClick = {
+                    if (!isAccidentShieldOn) {
+                        android.widget.Toast.makeText(
+                            context,
+                            "🚗 Accident Shield is OFF! Turn ON Accident Shield on the Crash tab to activate Crash Emergency response.",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    } else {
+                        onTriggerSos(TriggerType.ACCIDENT_CRASH)
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF141923)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF9800)),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(64.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("🚗", fontSize = 22.sp)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Column(horizontalAlignment = Alignment.Start) {
+                        Text("Crash SOS", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFF9800))
+                        Text(
+                            if (isAccidentShieldOn) "Auto Call 108" else "Shield OFF",
+                            fontSize = 10.sp,
+                            color = if (isAccidentShieldOn) TextMuted else Color(0xFFFF9800)
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Safe Walk & Journey Shield Quick Card
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = CardSurface),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, CardStroke, RoundedCornerShape(16.dp))
+                .clickable { onNavigateToJourney() }
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Surface(
+                        shape = CircleShape,
+                        color = NeonGreen.copy(alpha = 0.15f),
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Default.DirectionsWalk,
+                                contentDescription = null,
+                                tint = NeonGreen,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "Safe Walk & Transit Shield",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextWhite
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = NeonGreen.copy(alpha = 0.2f)
+                            ) {
+                                Text(
+                                    text = "ACTIVE",
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = NeonGreen,
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = "Auto-monitors route deviation (>500m) & 3-min unusual stop in cabs/autos",
+                            fontSize = 11.sp,
+                            color = TextMuted,
+                            lineHeight = 14.sp
+                        )
+                    }
+                }
+
+                Icon(
+                    Icons.Default.ChevronRight,
+                    contentDescription = "Open Safe Walk",
+                    tint = TextMuted,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
 
         // Offline Nearest Police Station Card
         Card(
@@ -326,6 +505,116 @@ fun HomeScreen(
                         fontSize = 11.sp,
                         color = TextMuted
                     )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Offline Bluetooth Mesh Radar Card
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = CardSurface),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, CardStroke, RoundedCornerShape(16.dp))
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Default.Bluetooth,
+                            contentDescription = null,
+                            tint = if (meshStatus.isAdvertising) NeonGreen else TextMuted,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "BLE Mesh Relay Node",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextWhite
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = DarkBg
+                    ) {
+                        Text(
+                            text = meshStatus.nodeId,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = NeonGreen,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = meshStatus.statusMessage,
+                    fontSize = 11.sp,
+                    color = TextMuted
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = DarkBg,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, CardStroke),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Text("Peers: ", fontSize = 10.sp, color = TextMuted)
+                            Text("${meshStatus.nearbyRelayPeersCount}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TextWhite)
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = DarkBg,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, CardStroke),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Text("Relayed: ", fontSize = 10.sp, color = TextMuted)
+                            Text("${meshStatus.packetsRelayedCount}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (meshStatus.packetsRelayedCount > 0) CrimsonRed else TextWhite)
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = DarkBg,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, CardStroke),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Text("Queue: ", fontSize = 10.sp, color = TextMuted)
+                            Text("${meshStatus.pendingOfflinePacketsCount}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (meshStatus.pendingOfflinePacketsCount > 0) AmberGold else TextWhite)
+                        }
+                    }
                 }
             }
         }

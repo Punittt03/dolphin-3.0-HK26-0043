@@ -23,22 +23,17 @@ class AndroidVoiceDetector(
 
     private var targetTriggerPhrase: String = "help help"
     private var targetCancelPhrase: String = "i am safe"
-
-    // Multi-lingual emergency trigger dictionary (English + Hindi)
-    private val emergencyKeywords = listOf(
-        "help", "help me", "help help", "save me", "emergency", "call police", "police", "danger", "sos",
-        "bachao", "bachao bachao", "madad", "madad karo", "khatra", "musibat"
-    )
-
-    // Cancel keywords
-    private val cancelKeywords = listOf(
-        "safe", "i am safe", "cancel", "stop", "theek hu", "surakshit"
-    )
+    private var selectedLanguageId: String = "ALL"
 
     fun updatePhrases(triggerPhrase: String, cancelPhrase: String) {
         if (triggerPhrase.isNotBlank()) targetTriggerPhrase = triggerPhrase.trim().lowercase()
         if (cancelPhrase.isNotBlank()) targetCancelPhrase = cancelPhrase.trim().lowercase()
-        Log.d(TAG, "Updated Voice Detector phrases: Trigger='$targetTriggerPhrase', Cancel='$targetCancelPhrase'")
+        Log.d(TAG, "Updated Voice Detector phrases: Trigger='$targetTriggerPhrase', Cancel='$targetCancelPhrase', Lang='$selectedLanguageId'")
+    }
+
+    fun updateLanguage(languageId: String) {
+        selectedLanguageId = languageId
+        Log.d(TAG, "Updated Voice Detector language: $languageId")
     }
 
     fun startListening() {
@@ -56,17 +51,22 @@ class AndroidVoiceDetector(
                     setRecognitionListener(this@AndroidVoiceDetector)
                 }
 
+                val targetLang = RegionalLanguageManager.getLanguageById(selectedLanguageId)
                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                     putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                     putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
                     putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
                     putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                    if (selectedLanguageId != "ALL") {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, targetLang.localeTag)
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, targetLang.localeTag)
+                    }
                 }
 
                 speechRecognizer?.startListening(intent)
                 isListening = true
-                Log.i(TAG, "✅ Continuous Voice Safety Ear Activated.")
+                Log.i(TAG, "✅ Continuous Multi-lingual Voice Safety Ear Activated ($selectedLanguageId).")
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to start speech recognition: ${e.message}")
             }
@@ -103,17 +103,21 @@ class AndroidVoiceDetector(
                     speechRecognizer = SpeechRecognizer.createSpeechRecognizer(context).apply {
                         setRecognitionListener(this@AndroidVoiceDetector)
                     }
+                    val targetLang = RegionalLanguageManager.getLanguageById(selectedLanguageId)
                     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                         putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                         putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
                         putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
                         putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                        if (selectedLanguageId != "ALL") {
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, targetLang.localeTag)
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, targetLang.localeTag)
+                        }
                     }
                     speechRecognizer?.startListening(intent)
                 } catch (e: Exception) {
                     Log.e(TAG, "Error restarting speech listener: ${e.message}")
-                    // Retry again after a slightly longer delay
                     mainHandler.postDelayed({ if (isListening) restartListening(1000L) }, 1000L)
                 }
             }
@@ -136,34 +140,21 @@ class AndroidVoiceDetector(
     }
 
     private fun processHeardText(rawText: String) {
-        val cleanText = rawText.lowercase().replace("[^a-zA-Z0-9\\s]".toRegex(), " ").replace("\\s+".toRegex(), " ").trim()
+        val cleanText = RegionalLanguageManager.cleanVoiceText(rawText)
         if (cleanText.isEmpty()) return
 
         Log.d(TAG, "🎙️ Speech heard: '$cleanText'")
 
-        // 1. Check Cancel first
-        val isCancel = cancelKeywords.any { cleanText.contains(it) } ||
-                (targetCancelPhrase.isNotEmpty() && cleanText.contains(targetCancelPhrase))
-
-        if (isCancel) {
-            Log.i(TAG, "✅ Voice Cancel Phrase matched: '$cleanText'")
+        // 1. Check Cancel first (in selected or all regional languages + custom cancel)
+        if (RegionalLanguageManager.isCancelMatch(cleanText, selectedLanguageId, targetCancelPhrase)) {
+            Log.i(TAG, "✅ Regional Voice Cancel Phrase matched: '$cleanText'")
             onCancelPhraseDetected(cleanText)
             return
         }
 
-        // 2. Check Custom Trigger Phrase
-        val isCustomMatch = targetTriggerPhrase.isNotEmpty() && (
-                cleanText.contains(targetTriggerPhrase) ||
-                targetTriggerPhrase.split(" ").filter { it.isNotBlank() }.all { cleanText.contains(it) }
-        )
-
-        // 3. Check Emergency Keywords
-        val isEmergencyKeywordMatch = emergencyKeywords.any { keyword ->
-            cleanText.contains(keyword) || cleanText.split(" ").contains(keyword)
-        }
-
-        if (isCustomMatch || isEmergencyKeywordMatch) {
-            Log.w(TAG, "🚨 Emergency Voice Trigger Confirmed: '$cleanText'")
+        // 2. Check Emergency Triggers (in selected or all regional languages + custom trigger)
+        if (RegionalLanguageManager.isEmergencyMatch(cleanText, selectedLanguageId, targetTriggerPhrase)) {
+            Log.w(TAG, "🚨 Multi-lingual Emergency Voice Trigger Confirmed: '$cleanText'")
             onTriggerPhraseDetected(cleanText)
         }
     }

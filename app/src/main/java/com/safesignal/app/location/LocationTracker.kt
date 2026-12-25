@@ -40,6 +40,11 @@ class LocationTracker(private val context: Context) {
                 _currentLocation.value = location
                 // Cache breadcrumb locally every 20-30 seconds
                 saveBreadcrumb(location)
+                try {
+                    com.safesignal.app.journey.JourneyMonitoringEngine.getInstance(context).onLocationUpdate(location)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Journey monitor location dispatch warning: ${e.message}")
+                }
             }
         }
     }

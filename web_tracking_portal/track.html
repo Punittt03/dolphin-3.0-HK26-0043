@@ -315,11 +315,52 @@
         }
         const database = firebase.database();
 
-        // Extract Alert ID from URL (?alertId=XXXXXXXX)
+        // Extract Alert ID and Type from URL (?alertId=XXXXXXXX&type=fire|accident|sos)
         const urlParams = new URLSearchParams(window.location.search);
         const alertId = urlParams.get('alertId') || 'DEMO_ALERT';
+        const urlAlertType = urlParams.get('type') || 'sos';
 
         document.getElementById('alertIdLabel').textContent = `Alert ID: #${alertId}`;
+
+        // Adapt UI based on Alert Type
+        function applyAlertTypeTheme(type, data) {
+            const badge = document.querySelector('.alert-badge');
+            const stationHeader = document.querySelector('.police-card .card-header');
+            const callBtn = document.getElementById('policeCallBtn');
+            const stationName = document.getElementById('policeStationName');
+
+            if (type === 'fire') {
+                if (badge && badge.textContent !== 'RESOLVED • SAFE') {
+                    badge.textContent = '🔥 FIRE EMERGENCY ACTIVE';
+                    badge.style.background = 'linear-gradient(135deg, #FF5722, #BF360C)';
+                }
+                if (stationHeader) stationHeader.textContent = 'Nearest Fire Brigade Station';
+                if (stationName && (!data || !data.nearestPoliceStation)) stationName.textContent = 'Connaught Place Fire Station (101)';
+                if (callBtn) {
+                    const phone = (data && data.policePhone) || '101';
+                    callBtn.href = `tel:${phone}`;
+                    callBtn.style.background = 'linear-gradient(135deg, #FF5722, #D84315)';
+                    callBtn.style.color = '#FFF';
+                    callBtn.innerHTML = `<span>🚒 CALL FIRE BRIGADE (${phone})</span>`;
+                }
+            } else if (type === 'accident') {
+                if (badge && badge.textContent !== 'RESOLVED • SAFE') {
+                    badge.textContent = '💥 ACCIDENT / CRASH ACTIVE';
+                    badge.style.background = 'linear-gradient(135deg, #FFB800, #D50000)';
+                }
+                if (stationHeader) stationHeader.textContent = 'Nearest Trauma Care & Ambulance';
+                if (stationName && (!data || !data.nearestPoliceStation)) stationName.textContent = 'AIIMS Apex Trauma Centre (108)';
+                if (callBtn) {
+                    const phone = (data && data.policePhone) || '108';
+                    callBtn.href = `tel:${phone}`;
+                    callBtn.style.background = 'linear-gradient(135deg, #FFB800, #E65100)';
+                    callBtn.style.color = '#000';
+                    callBtn.innerHTML = `<span>🚑 CALL AMBULANCE (${phone})</span>`;
+                }
+            }
+        }
+
+        applyAlertTypeTheme(urlAlertType, null);
 
         // Initialize Leaflet OpenStreetMap
         const map = L.map('map').setView([28.6139, 77.2090], 14);
@@ -350,8 +391,13 @@
         alertRef.on('value', (snapshot) => {
             const data = snapshot.val();
             if (data) {
+                const effectiveType = data.alertType || urlAlertType || 'sos';
+                applyAlertTypeTheme(effectiveType, data);
+
                 document.getElementById('userName').textContent = data.userName || 'SafeSignal User';
-                document.getElementById('policeStationName').textContent = data.nearestPoliceStation || 'Demo Security Control';
+                if (data.nearestPoliceStation) {
+                    document.getElementById('policeStationName').textContent = data.nearestPoliceStation;
+                }
                 if (data.distanceToPoliceKm) {
                     document.getElementById('policeDistance').textContent = `Distance: ${parseFloat(data.distanceToPoliceKm).toFixed(1)} km away`;
                 }
